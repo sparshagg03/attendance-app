@@ -1,0 +1,34 @@
+# Attendance App — project rules for Claude Code
+
+## Stack
+- Frontend: Angular (frontend/), standalone components, TypeScript, aws-amplify v6 (Auth only).
+- Backend: Python 3.13 Lambdas in backend/<function_name>/ (app.py + requirements.txt). Unit tests in backend/tests (pytest + moto).
+- Infra: AWS SAM, template.yaml at repo root, runtime python3.13, arm64.
+- Build: `sam build --use-container`. Deploy: `sam deploy` using samconfig.toml (stack attendance-app, region ap-south-1, profile attendance).
+- Never run interactive commands (`sam deploy --guided`, `sam pipeline init`). Write config files instead.
+
+## Security rules (non-negotiable)
+- Identity comes ONLY from the authorizer context `sub`. Never read a userId from the request body.
+- Attendance date/time is computed server-side in IST (fixed +05:30).
+- One record per user per day via DynamoDB ConditionExpression, never read-then-write.
+- Authorizer accepts only Cognito ACCESS tokens (token_use == "access", client_id checked).
+- Least-privilege IAM scoped to exact resource ARNs. No wildcards on resources.
+- Never commit secrets, .env files or AWS keys.
+- Full checklist: the `security-checklist` skill.
+
+## Team (subagents in .claude/agents/)
+| Agent | Owns | Notes |
+|---|---|---|
+| infra-engineer | template.yaml, samconfig.toml | ONLY agent allowed to edit template.yaml |
+| backend-dev | backend/ | Runs in its own worktree |
+| frontend-dev | frontend/ | Runs in its own worktree |
+| devops-engineer | buildspec-*.yml, pipeline.yaml, .github/workflows/ | Runs in its own worktree |
+| qa-engineer | tests_integration/ | Runs e2e tests, never edits app code |
+| security-reviewer | (read-only) | Reviews diffs against the checklist |
+
+Agents must stay inside the folders they own. If they need a change elsewhere, they say so in their final report.
+
+## Git workflow
+- Never push directly to main. Work on a branch or worktree, then open a PR with `gh pr create`.
+- GitHub Actions runs CI on every PR. Merging to main triggers CodePipeline.
+- Run `python3 -m pytest backend/tests -q` before declaring backend work done.

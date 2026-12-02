@@ -1,0 +1,22 @@
+# Claude Code
+.claude/worktrees/
+.claude/settings.local.json
+
+# Secrets and local config
+.env
+.env.*
+frontend/src/config.json
+
+# Python
+__pycache__/
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# SAM
+.aws-sam/
+
+# Node / Angular
+node_modules/
+.angular/
+frontend/dist/

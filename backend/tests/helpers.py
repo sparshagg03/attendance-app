@@ -51,7 +51,11 @@ def api_event(
     query=None,
     headers=None,
     source_ip="203.0.113.7",
+    is_admin=None,
 ):
+    authorizer = {"sub": sub, "groups": groups, "principalId": sub}
+    if is_admin is not None:
+        authorizer["isAdmin"] = is_admin
     return {
         "body": body,
         "isBase64Encoded": False,
@@ -60,7 +64,7 @@ def api_event(
         else {"user-agent": "pytest-agent/1.0"},
         "queryStringParameters": query,
         "requestContext": {
-            "authorizer": {"sub": sub, "groups": groups, "principalId": sub},
+            "authorizer": authorizer,
             "identity": {"sourceIp": source_ip},
         },
     }

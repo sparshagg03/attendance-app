@@ -133,6 +133,5 @@ def handler(event, context):
         sub=sub,
         date=date,
         markedAt=marked_at,
-        sourceIp=source_ip,
     )
     return resp(201, {"date": date, "markedAt": marked_at})

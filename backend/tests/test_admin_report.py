@@ -50,7 +50,13 @@ def test_admin_gets_that_dates_rows(env):
     put(table, "user-b", "2026-11-30", ip="198.51.100.2")
     put(table, "user-c", "2026-12-01")
     r = module.handler(
-        api_event(sub="boss", groups="staff,admin", query={"date": "2026-11-30"}), None
+        api_event(
+            sub="boss",
+            groups="staff,admin",
+            is_admin="true",
+            query={"date": "2026-11-30"},
+        ),
+        None,
     )
     assert r["statusCode"] == 200
     assert_common_headers(r)
@@ -76,7 +82,9 @@ def test_date_defaults_to_today_ist(env, query):
     module, table = env
     put(table, "user-a", "2026-12-01")
     put(table, "user-b", "2026-12-02")
-    r = module.handler(api_event(sub="boss", groups="admin", query=query), None)
+    r = module.handler(
+        api_event(sub="boss", groups="admin", is_admin="true", query=query), None
+    )
     assert r["statusCode"] == 200
     body = body_of(r)
     assert body["date"] == "2026-12-02"
@@ -99,7 +107,8 @@ def test_date_defaults_to_today_ist(env, query):
 def test_bad_date_returns_400(env, date):
     module, _ = env
     r = module.handler(
-        api_event(sub="boss", groups="admin", query={"date": date}), None
+        api_event(sub="boss", groups="admin", is_admin="true", query={"date": date}),
+        None,
     )
     assert r["statusCode"] == 400
     assert_common_headers(r)
@@ -128,8 +137,42 @@ def test_paginates_through_last_evaluated_key(env, monkeypatch):
         return pages[len(calls) - 1]
 
     monkeypatch.setattr(module.table, "query", fake_query)
-    r = module.handler(api_event(groups="admin", query={"date": "2026-12-02"}), None)
+    r = module.handler(
+        api_event(groups="admin", is_admin="true", query={"date": "2026-12-02"}), None
+    )
     assert [i["userId"] for i in body_of(r)["items"]] == ["u1", "u2"]
     assert calls[0]["IndexName"] == "ByDate"
     assert "ExclusiveStartKey" not in calls[0]
     assert calls[1]["ExclusiveStartKey"] == {"k": 1}
+
+
+@pytest.mark.parametrize(
+    "groups, is_admin",
+    [
+        ("admin", None),  # groups CSV alone is not enough
+        ("staff,admin", None),  # the delimiter-injection case
+        ("admin", "false"),
+        ("admin", "True"),
+        ("admin", "TRUE"),
+        ("admin", "1"),
+        ("admin", "yes"),
+        ("admin", ""),
+        ("admin", True),
+    ],
+)
+def test_403_unless_is_admin_is_exactly_true(env, groups, is_admin):
+    module, table = env
+    put(table, "user-b", "2026-12-02")
+    r = module.handler(
+        api_event(groups=groups, is_admin=is_admin, query={"date": "2026-12-02"}), None
+    )
+    assert r["statusCode"] == 403
+    assert body_of(r) == {"message": "Admin only"}
+
+
+def test_is_admin_true_is_authorized_even_without_groups(env):
+    module, _ = env
+    r = module.handler(
+        api_event(groups="", is_admin="true", query={"date": "2026-12-02"}), None
+    )
+    assert r["statusCode"] == 200

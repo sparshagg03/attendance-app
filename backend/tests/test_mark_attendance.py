@@ -212,3 +212,21 @@ def test_put_item_uses_condition_expression(env, monkeypatch):
     monkeypatch.setattr(module.table, "put_item", spy)
     module.handler(api_event(), None)
     assert calls[0]["ConditionExpression"] == "attribute_not_exists(userId)"
+
+
+def test_logs_contain_neither_source_ip_nor_user_agent(env, capsys):
+    module, table = env
+    ip, ua = "198.51.100.77", "UniqueAgentString/9.9"
+    ev = api_event(headers={"User-Agent": ua}, source_ip=ip)
+    assert module.handler(ev, None)["statusCode"] == 201
+    assert module.handler(ev, None)["statusCode"] == 409  # duplicate path logs too
+    bad = api_event(headers={"User-Agent": ua}, source_ip=ip, body='{"userId": "x"}')
+    assert module.handler(bad, None)["statusCode"] == 400
+    out = capsys.readouterr()
+    logs = out.out + out.err
+    assert ip not in logs
+    assert ua not in logs
+    # Still stored in the audit record.
+    item = table.scan()["Items"][0]
+    assert item["sourceIp"] == ip
+    assert item["userAgent"] == ua

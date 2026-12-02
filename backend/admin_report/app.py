@@ -1,6 +1,7 @@
 """GET /attendance?date=YYYY-MM-DD - admin-only daily report.
 
-Checklist #8: "admin" must be in the authorizer context groups, else 403.
+Checklist #8: the authorizer context must carry isAdmin == "true" (computed by the
+authorizer from an exact "admin" match in cognito:groups), else 403.
 Reads the ByDate GSI (partition key date, sort key userId), following LastEvaluatedKey.
 """
 
@@ -47,10 +48,8 @@ def _now():
 
 
 def _is_admin(authorizer):
-    groups = authorizer.get("groups")
-    if not isinstance(groups, str):
-        return False
-    return "admin" in [g.strip() for g in groups.split(",")]
+    # Only the authorizer-computed flag counts; the groups CSV is informational.
+    return authorizer.get("isAdmin") == "true"
 
 
 def _valid_date(value):

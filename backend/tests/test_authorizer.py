@@ -68,7 +68,11 @@ def test_valid_access_token_allows_whole_stage_with_context(auth):
         "Effect": "Allow",
         "Resource": STAGE_ARN,
     }
-    assert result["context"] == {"sub": "user-123", "groups": "admin,staff"}
+    assert result["context"] == {
+        "sub": "user-123",
+        "groups": "admin,staff",
+        "isAdmin": "true",
+    }
     assert all(isinstance(v, str) for v in result["context"].values())
 
 
@@ -76,7 +80,7 @@ def test_token_without_groups_gets_empty_groups_string(auth):
     result = auth.handler(
         event(f"Bearer {make_token(**{'cognito:groups': None})}"), None
     )
-    assert result["context"] == {"sub": "user-123", "groups": ""}
+    assert result["context"] == {"sub": "user-123", "groups": "", "isAdmin": "false"}
 
 
 def test_id_token_is_denied(auth):
@@ -157,3 +161,74 @@ def test_token_is_never_logged(auth, capsys):
     out = capsys.readouterr()
     assert token not in out.out + out.err
     assert token.split(".")[2] not in out.out + out.err
+
+
+def test_group_containing_delimiter_cannot_grant_admin(auth):
+    token = make_token(**{"cognito:groups": ["staff,admin"]})
+    result = auth.handler(event(f"Bearer {token}"), None)
+    assert result["context"]["isAdmin"] == "false"
+    assert result["context"]["groups"] == ""
+
+
+def test_delimiter_and_non_string_groups_dropped_real_groups_kept(auth):
+    token = make_token(**{"cognito:groups": ["staff", "staff,admin", 7, None]})
+    result = auth.handler(event(f"Bearer {token}"), None)
+    assert result["context"]["groups"] == "staff"
+    assert result["context"]["isAdmin"] == "false"
+
+
+def test_exact_admin_group_alongside_delimiter_group(auth):
+    token = make_token(**{"cognito:groups": ["admin", "a,b"]})
+    result = auth.handler(event(f"Bearer {token}"), None)
+    assert result["context"] == {
+        "sub": "user-123",
+        "groups": "admin",
+        "isAdmin": "true",
+    }
+
+
+@pytest.mark.parametrize(
+    "groups_claim", ["admin", "staff,admin", {"admin": True}, 1, True]
+)
+def test_non_list_groups_claim_gives_empty_groups_and_not_admin(auth, groups_claim):
+    token = make_token(**{"cognito:groups": groups_claim})
+    result = auth.handler(event(f"Bearer {token}"), None)
+    assert result["context"]["groups"] == ""
+    assert result["context"]["isAdmin"] == "false"
+
+
+def test_alg_none_token_is_denied(auth):
+    claims = {
+        "sub": "user-123",
+        "iss": ISSUER,
+        "token_use": "access",
+        "client_id": CLIENT_ID,
+        "exp": int(time.time()) + 600,
+    }
+    token = jwt.encode(claims, None, algorithm="none")
+    assert_denied(auth, f"Bearer {token}")
+
+
+def test_token_missing_exp_is_denied(auth):
+    assert_denied(auth, f"Bearer {make_token(exp=None)}")
+
+
+def test_token_missing_client_id_is_denied(auth):
+    assert_denied(auth, f"Bearer {make_token(client_id=None)}")
+
+
+def test_token_missing_sub_is_denied(auth):
+    assert_denied(auth, f"Bearer {make_token(sub=None)}")
+
+
+@pytest.mark.parametrize("client_claim", [CLIENT_ID, "", None])
+def test_any_token_denied_when_client_id_env_is_empty(auth, monkeypatch, client_claim):
+    monkeypatch.setenv("CLIENT_ID", "")
+    module = importlib.reload(auth)
+    monkeypatch.setattr(
+        module.jwks_client,
+        "get_signing_key_from_jwt",
+        lambda token: SimpleNamespace(key=SIGNING_KEY.public_key()),
+    )
+    assert module.CLIENT_ID == ""
+    assert_denied(module, f"Bearer {make_token(client_id=client_claim)}")

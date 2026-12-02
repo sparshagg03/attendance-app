@@ -85,9 +85,14 @@ def handler(event, context):
         _log("WARN", "authorization denied", reason=type(exc).__name__)
         raise Exception(UNAUTHORIZED) from None
 
-    groups = claims.get("cognito:groups") or []
-    if not isinstance(groups, list):
-        groups = []
+    raw_groups = claims.get("cognito:groups")
+    if not isinstance(raw_groups, list):
+        raw_groups = []
+    # Exact match on the raw claim list; downstream must authorize on isAdmin only.
+    is_admin = "admin" in raw_groups
+    # Informational only: drop non-strings and anything containing the delimiter,
+    # so a group named "staff,admin" cannot masquerade as two groups.
+    groups = [g for g in raw_groups if isinstance(g, str) and "," not in g]
     sub = claims["sub"]
     _log("INFO", "authorization allowed", sub=sub)
     return {
@@ -102,5 +107,9 @@ def handler(event, context):
                 }
             ],
         },
-        "context": {"sub": sub, "groups": ",".join(str(g) for g in groups)},
+        "context": {
+            "sub": sub,
+            "groups": ",".join(groups),
+            "isAdmin": "true" if is_admin else "false",
+        },
     }

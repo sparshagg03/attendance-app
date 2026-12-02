@@ -6,7 +6,10 @@ import json
 import boto3
 
 TABLE_NAME = "attendance-test"
-ALLOWED_ORIGIN = "https://d111111abcdef8.cloudfront.net"
+LOCAL_ORIGIN = "http://localhost:4200"
+S3_ORIGIN = "http://attendance-web-bkt.s3-website.ap-south-1.amazonaws.com"
+ALLOWED_ORIGINS = f"{LOCAL_ORIGIN},{S3_ORIGIN}"
+ALLOWED_ORIGIN = LOCAL_ORIGIN  # the Origin sent by default in api_event
 
 
 def create_table():
@@ -36,10 +39,17 @@ def create_table():
     return boto3.resource("dynamodb", region_name="ap-south-1").Table(TABLE_NAME)
 
 
-def load(module_name, monkeypatch):
-    """(Re)import a handler module so module-level env vars and boto3 resources bind to moto."""
+def load(module_name, monkeypatch, allowed_origins=ALLOWED_ORIGINS):
+    """(Re)import a handler module so module-level env vars and boto3 resources bind to moto.
+
+    allowed_origins=None unsets ALLOWED_ORIGINS.
+    """
     monkeypatch.setenv("TABLE_NAME", TABLE_NAME)
-    monkeypatch.setenv("ALLOWED_ORIGIN", ALLOWED_ORIGIN)
+    monkeypatch.delenv("ALLOWED_ORIGIN", raising=False)
+    if allowed_origins is None:
+        monkeypatch.delenv("ALLOWED_ORIGINS", raising=False)
+    else:
+        monkeypatch.setenv("ALLOWED_ORIGINS", allowed_origins)
     module = importlib.import_module(module_name)
     return importlib.reload(module)
 
@@ -61,7 +71,7 @@ def api_event(
         "isBase64Encoded": False,
         "headers": headers
         if headers is not None
-        else {"user-agent": "pytest-agent/1.0"},
+        else {"user-agent": "pytest-agent/1.0", "Origin": ALLOWED_ORIGIN},
         "queryStringParameters": query,
         "requestContext": {
             "authorizer": authorizer,
@@ -76,4 +86,15 @@ def body_of(response):
 
 def assert_common_headers(response):
     assert response["headers"]["Content-Type"] == "application/json"
-    assert response["headers"]["Access-Control-Allow-Origin"] == ALLOWED_ORIGIN
+    assert_cors_allowed(response, ALLOWED_ORIGIN)
+
+
+def assert_cors_allowed(response, origin):
+    assert response["headers"]["Vary"] == "Origin"
+    assert response["headers"]["Access-Control-Allow-Origin"] == origin
+
+
+def assert_cors_denied(response):
+    assert response["headers"]["Vary"] == "Origin"
+    assert "Access-Control-Allow-Origin" not in response["headers"]
+    assert "*" not in response["headers"].values()

@@ -3,7 +3,13 @@
 import pytest
 from conftest import BACKEND_DIR
 
-FUNCTIONS = ["authorizer", "mark_attendance", "my_attendance", "admin_report"]
+FUNCTIONS = [
+    "authorizer",
+    "mark_attendance",
+    "my_attendance",
+    "admin_report",
+    "cors_preflight",
+]
 
 
 @pytest.mark.parametrize("name", FUNCTIONS)

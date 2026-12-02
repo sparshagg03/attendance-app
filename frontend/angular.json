@@ -27,11 +27,15 @@
               {
                 "glob": "**/*",
                 "input": "public"
+              },
+              {
+                "glob": "config.json",
+                "input": "src",
+                "output": "/"
               }
             ],
-            "styles": [
-              "src/styles.scss"
-            ]
+            "allowedCommonJsDependencies": ["qrcode"],
+            "styles": ["src/styles.scss"]
           },
           "configurations": {
             "production": {

@@ -10,6 +10,14 @@ Globals:
     Timeout: 10
     MemorySize: 256
 
+Parameters:
+  AllowedOrigin:
+    Type: String
+    Default: http://localhost:4200
+    AllowedPattern: '^https?://[^*\s/]+$'
+    ConstraintDescription: Must be a single http(s) origin with no wildcard and no path.
+    Description: Origin allowed by CORS (the SPA's origin; CloudFront later). Never *.
+
 Resources:
   UserPool:
     Type: AWS::Cognito::UserPool
@@ -69,6 +77,147 @@ Resources:
       UserPoolId: !Ref UserPool
       Description: Administrators allowed to call the admin report routes
 
+  AttendanceTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      SSESpecification:
+        SSEEnabled: true
+      AttributeDefinitions:
+        - AttributeName: userId
+          AttributeType: S
+        - AttributeName: date
+          AttributeType: S
+      KeySchema:
+        - AttributeName: userId
+          KeyType: HASH
+        - AttributeName: date
+          KeyType: RANGE
+      GlobalSecondaryIndexes:
+        - IndexName: ByDate
+          KeySchema:
+            - AttributeName: date
+              KeyType: HASH
+            - AttributeName: userId
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+
+  AttendanceApi:
+    Type: AWS::Serverless::Api
+    Properties:
+      StageName: prod
+      MethodSettings:
+        - ResourcePath: "/*"
+          HttpMethod: "*"
+          ThrottlingRateLimit: 10
+          ThrottlingBurstLimit: 20
+      Cors:
+        AllowOrigin: !Sub "'${AllowedOrigin}'"
+        AllowHeaders: "'Authorization,Content-Type'"
+        AllowMethods: "'GET,POST,OPTIONS'"
+      Auth:
+        DefaultAuthorizer: CognitoAccessTokenAuthorizer
+        AddDefaultAuthorizerToCorsPreflight: false
+        Authorizers:
+          CognitoAccessTokenAuthorizer:
+            FunctionArn: !GetAtt AuthorizerFunction.Arn
+            FunctionPayloadType: TOKEN
+            Identity:
+              Header: Authorization
+              ReauthorizeEvery: 300
+      GatewayResponses:
+        DEFAULT_4XX:
+          ResponseParameters:
+            Headers:
+              Access-Control-Allow-Origin: !Sub "'${AllowedOrigin}'"
+        DEFAULT_5XX:
+          ResponseParameters:
+            Headers:
+              Access-Control-Allow-Origin: !Sub "'${AllowedOrigin}'"
+
+  AuthorizerFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/authorizer/
+      Handler: app.handler
+      Environment:
+        Variables:
+          USER_POOL_ID: !Ref UserPool
+          CLIENT_ID: !Ref UserPoolClient
+
+  MarkAttendanceFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/mark_attendance/
+      Handler: app.handler
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref AttendanceTable
+          ALLOWED_ORIGIN: !Ref AllowedOrigin
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:PutItem
+              Resource: !GetAtt AttendanceTable.Arn
+      Events:
+        MarkAttendance:
+          Type: Api
+          Properties:
+            RestApiId: !Ref AttendanceApi
+            Path: /attendance
+            Method: POST
+
+  MyAttendanceFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/my_attendance/
+      Handler: app.handler
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref AttendanceTable
+          ALLOWED_ORIGIN: !Ref AllowedOrigin
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:Query
+              Resource: !GetAtt AttendanceTable.Arn
+      Events:
+        MyAttendance:
+          Type: Api
+          Properties:
+            RestApiId: !Ref AttendanceApi
+            Path: /attendance/me
+            Method: GET
+
+  AdminReportFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/admin_report/
+      Handler: app.handler
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref AttendanceTable
+          ALLOWED_ORIGIN: !Ref AllowedOrigin
+          INDEX_NAME: ByDate
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:Query
+              Resource: !Sub "${AttendanceTable.Arn}/index/ByDate"
+      Events:
+        AdminReport:
+          Type: Api
+          Properties:
+            RestApiId: !Ref AttendanceApi
+            Path: /attendance
+            Method: GET
+
 Outputs:
   UserPoolId:
     Description: Cognito user pool ID
@@ -76,3 +225,9 @@ Outputs:
   UserPoolClientId:
     Description: Cognito user pool app client ID (public SPA client, no secret)
     Value: !Ref UserPoolClient
+  ApiUrl:
+    Description: Base URL of the attendance API (prod stage)
+    Value: !Sub "https://${AttendanceApi}.execute-api.${AWS::Region}.amazonaws.com/prod"
+  AttendanceTableName:
+    Description: DynamoDB attendance table name
+    Value: !Ref AttendanceTable

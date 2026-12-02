@@ -105,12 +105,8 @@ export class Dashboard implements OnInit {
     }
     switch (err.status) {
       case 401:
+        // The auth interceptor signs out and redirects to /login.
         show('Your session has expired. Please sign in again.');
-        try {
-          await signOut();
-        } finally {
-          await this.router.navigate(['/login'], { queryParams: { reason: 'expired' } });
-        }
         return;
       case 403:
         show('You are not allowed to do that.');

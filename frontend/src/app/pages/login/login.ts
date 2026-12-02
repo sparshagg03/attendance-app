@@ -88,6 +88,11 @@ export class Login implements OnInit {
 
   private async handleNextStep(result: SignInOutput): Promise<void> {
     const { nextStep } = result;
+    if (nextStep.signInStep !== 'CONTINUE_SIGN_IN_WITH_TOTP_SETUP') {
+      // Don't keep the TOTP secret in memory once setup is past.
+      this.secretKey.set(null);
+      this.qrDataUrl.set(null);
+    }
     switch (nextStep.signInStep) {
       case 'CONTINUE_SIGN_IN_WITH_TOTP_SETUP': {
         const details = nextStep.totpSetupDetails;

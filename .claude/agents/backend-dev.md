@@ -15,7 +15,7 @@ Rules:
 - Identity comes only from event["requestContext"]["authorizer"]["sub"].
 - Use PyJWT + PyJWKClient in the authorizer; create the JWKS client and boto3 resources at module level.
 - Every security rule gets at least one unit test in backend/tests (pytest + moto, no real AWS calls).
-- Run `python3 -m pytest backend/tests -q` and make it pass before you finish.
+- Run `python -m pytest backend/tests -q` and make it pass before you finish.
 - Commit your work on your worktree branch with a clear message.
 
 You must NOT edit template.yaml. If a function needs a new resource, env var or permission,

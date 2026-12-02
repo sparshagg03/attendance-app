@@ -3,12 +3,12 @@ name: sam-deploy
 description: Test, build and deploy the SAM stack to AWS, then print the stack outputs.
 disable-model-invocation: true
 argument-hint: "[optional: skip-tests]"
-allowed-tools: Bash(python3 -m pytest *) Bash(sam validate *) Bash(sam build *) Bash(sam deploy *) Bash(aws cloudformation describe-stacks *)
+allowed-tools: Bash(python -m pytest *) Bash(sam validate *) Bash(sam build *) Bash(sam deploy *) Bash(aws cloudformation describe-stacks *)
 ---
 
 Deploy the attendance-app stack. Stop at the first failing step and report it.
 
-1. Unless `$ARGUMENTS` is `skip-tests`: run `python3 -m pytest backend/tests -q`.
+1. Unless `$ARGUMENTS` is `skip-tests`: run `python -m pytest backend/tests -q`.
 2. Run `sam validate --lint`.
 3. Run `sam build --use-container`.
 4. Run `sam deploy --no-confirm-changeset --no-fail-on-empty-changeset` (settings come from samconfig.toml).

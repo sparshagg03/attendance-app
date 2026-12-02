@@ -17,6 +17,8 @@ Run this as the coordinator. Do not write application code yourself; delegate.
 3. **Infra.** Start `infra-engineer` with the template.yaml changes from backend-dev's report.
 4. **Review.** Start `security-reviewer` on each branch. If it says CHANGES REQUIRED, send the findings back to the owning agent and repeat.
 5. **Integrate.** Create branch `feature/<short-name>` from main, merge the agent branches into it, resolve conflicts,
-   run `python3 -m pytest backend/tests -q` and `npx ng build` (in frontend/).
-6. **PR.** Push the feature branch and open a PR with `gh pr create`, summarising the change and the review verdict.
-7. Tell me the PR URL. After I merge it, CodePipeline deploys; then I will run `/run-e2e`.
+   run `python -m pytest backend/tests -q` and `npx ng build` (in frontend/).
+6. **PR.** Push the feature branch. Give me the compare link
+   (https://github.com/sparshagg03/attendance-app/compare/main...<branch>) plus a ready-to-paste PR title and
+   description, including the security review verdict.
+7. After I open and merge the PR, CodePipeline deploys; then I will run `/run-e2e`.

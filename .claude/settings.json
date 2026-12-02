@@ -1,7 +1,7 @@
 {
   "permissions": {
     "allow": [
-      "Bash(python3 -m pytest *)",
+      "Bash(python -m pytest *)",
       "Bash(sam validate *)",
       "Bash(sam build *)",
       "Bash(git status)",
@@ -24,12 +24,12 @@
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Bash",
+        "matcher": "Bash|PowerShell",
         "hooks": [
           {
             "type": "command",
-            "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/guard-bash.sh",
-            "args": []
+            "command": "python",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/guard_bash.py"]
           }
         ]
       },
@@ -38,8 +38,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/protect-files.sh",
-            "args": []
+            "command": "python",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/protect_files.py"]
           }
         ]
       }
@@ -50,8 +50,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/format-on-edit.sh",
-            "args": []
+            "command": "python",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/format_on_edit.py"]
           }
         ]
       }
@@ -61,8 +61,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/tests-before-stop.sh",
-            "args": []
+            "command": "python",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/tests_before_stop.py"]
           }
         ]
       }
@@ -72,8 +72,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/tests-before-stop.sh",
-            "args": []
+            "command": "python",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/tests_before_stop.py"]
           }
         ]
       }

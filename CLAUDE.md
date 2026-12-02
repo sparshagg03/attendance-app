@@ -29,6 +29,13 @@
 Agents must stay inside the folders they own. If they need a change elsewhere, they say so in their final report.
 
 ## Git workflow
-- Never push directly to main. Work on a branch or worktree, then open a PR with `gh pr create`.
+- Never push directly to main. Work on a branch or worktree, push the branch, then give me the PR link
+  https://github.com/sparshagg03/attendance-app/compare/main...<branch-name> plus a ready-to-paste title and description.
+  (gh CLI is not installed; I open PRs myself in the browser.)
+
+## Windows environment
+- Native Windows (no WSL). Your Bash tool runs in Git Bash, so use bash syntax and forward slashes.
+- Use `python` (never `python3`). Use `npx` for Angular commands.
+- Docker Desktop must be running for `sam build --use-container`.
 - GitHub Actions runs CI on every PR. Merging to main triggers CodePipeline.
-- Run `python3 -m pytest backend/tests -q` before declaring backend work done.
+- Run `python -m pytest backend/tests -q` before declaring backend work done.

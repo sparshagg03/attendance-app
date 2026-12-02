@@ -1,0 +1,17 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Attendance app - Cognito, API Gateway, Lambda, DynamoDB
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Architectures:
+      - x86_64
+    Timeout: 10
+    MemorySize: 256
+
+Resources:
+  # Exists only because CloudFormation requires at least one resource.
+  # Remove this once the first real resource is added.
+  Placeholder:
+    Type: AWS::CloudFormation::WaitConditionHandle

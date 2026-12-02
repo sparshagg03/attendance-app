@@ -1,0 +1,7 @@
+pytest
+moto
+boto3
+pyjwt[crypto]
+pyotp
+requests
+ruff

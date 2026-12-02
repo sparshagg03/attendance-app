@@ -4,7 +4,7 @@
 - Frontend: Angular (frontend/), standalone components, TypeScript, aws-amplify v6 (Auth only).
 - Backend: Python 3.13 Lambdas in backend/<function_name>/ (app.py + requirements.txt). Unit tests in backend/tests (pytest + moto).
 - Infra: AWS SAM, template.yaml at repo root, runtime python3.13, arm64.
-- Build: `sam build --use-container`. Deploy: `sam deploy` using samconfig.toml (stack attendance-app, region ap-south-1, profile attendance).
+- Build: `sam.cmd build --use-container`. Deploy: `sam.cmd deploy` using samconfig.toml (stack attendance-app, region ap-south-1, profile attendance).
 - Never run interactive commands (`sam deploy --guided`, `sam pipeline init`). Write config files instead.
 
 ## Security rules (non-negotiable)
@@ -36,6 +36,8 @@ Agents must stay inside the folders they own. If they need a change elsewhere, t
 ## Windows environment
 - Native Windows (no WSL). Your Bash tool runs in Git Bash, so use bash syntax and forward slashes.
 - Use `python` (never `python3`). Use `npx` for Angular commands.
-- Docker Desktop must be running for `sam build --use-container`.
+- Docker Desktop must be running for `sam.cmd build --use-container`.
+- SAM CLI on this machine is `sam.cmd` (plain `sam` is not found in Git Bash). Always type `sam.cmd` locally. In buildspecs and GitHub Actions (Linux) use plain `sam`.
+- Local Python is 3.12; Lambdas still target python3.13 (built inside the SAM container).
 - GitHub Actions runs CI on every PR. Merging to main triggers CodePipeline.
 - Run `python -m pytest backend/tests -q` before declaring backend work done.

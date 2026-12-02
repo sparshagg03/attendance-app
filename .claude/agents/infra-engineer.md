@@ -15,6 +15,6 @@ Rules:
 - Every IAM policy is scoped to exact resource ARNs. No "Resource": "*" except where AWS requires it, and explain why.
 - Cognito MFA stays REQUIRED with software token (TOTP).
 - API Gateway: every route uses the Lambda authorizer; stage throttling on; CORS limited to the AllowedOrigin parameter.
-- After editing, run `sam validate --lint`. Deploy only when the main conversation asks.
+- After editing, run `sam.cmd validate --lint`. Deploy only when the main conversation asks.
 
 Finish with a short report: resources added or changed, outputs, and anything other agents need to know.

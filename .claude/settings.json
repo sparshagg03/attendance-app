@@ -2,8 +2,8 @@
   "permissions": {
     "allow": [
       "Bash(python -m pytest *)",
-      "Bash(sam validate *)",
-      "Bash(sam build *)",
+      "Bash(sam.cmd validate *)",
+      "Bash(sam.cmd build *)",
       "Bash(git status)",
       "Bash(git diff *)",
       "Bash(git log *)",

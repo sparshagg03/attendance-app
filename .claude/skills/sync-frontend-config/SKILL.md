@@ -5,7 +5,7 @@ disable-model-invocation: true
 allowed-tools: Bash(aws cloudformation describe-stacks *) Write
 ---
 
-1. Read outputs: `aws cloudformation describe-stacks --stack-name attendance-app --profile attendance --region ap-south-1 --query "Stacks[0].Outputs"`.
+1. Read outputs: `aws cloudformation describe-stacks --stack-name attendance-app --region ap-south-1 --query "Stacks[0].Outputs"`.
 2. Write `frontend/src/config.json`:
    ```json
    { "userPoolId": "<UserPoolId>", "userPoolClientId": "<UserPoolClientId>", "apiUrl": "<ApiUrl>" }

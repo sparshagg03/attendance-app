@@ -1,6 +1,6 @@
 ---
 name: backend-dev
-description: Writes the Python 3.13 Lambda handlers (authorizer, mark_attendance, my_attendance, admin_report) and their pytest + moto unit tests in backend/. Use for any Lambda code change.
+description: Writes the Python 3.12 Lambda handlers (authorizer, mark_attendance, my_attendance, admin_report) and their pytest + moto unit tests in backend/. Use for any Lambda code change.
 model: inherit
 isolation: worktree
 skills:

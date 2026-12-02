@@ -4,8 +4,8 @@ description: Run the end-to-end integration tests in tests_integration/ against 
 allowed-tools: Bash(python -m pytest *) Bash(aws cloudformation describe-stacks *)
 ---
 
-1. Confirm the stack exists: `aws cloudformation describe-stacks --stack-name attendance-app --profile attendance --region ap-south-1 --query "Stacks[0].StackStatus"`.
-2. Run `AWS_PROFILE=attendance python -m pytest tests_integration -v`.
+1. Confirm the stack exists: `aws cloudformation describe-stacks --stack-name attendance-app --region ap-south-1 --query "Stacks[0].StackStatus"`.
+2. Run `python -m pytest tests_integration -v`.
 3. Report a table: test name | PASS/FAIL | one-line reason for failures.
 4. For each failure, name the likely owner (backend-dev or infra-engineer) and the file to look at.
 5. Confirm the test users were deleted at the end.

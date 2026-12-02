@@ -1,6 +1,6 @@
 ---
 name: new-lambda
-description: Scaffold a new Python 3.13 Lambda function in backend/ with a handler, requirements.txt and a pytest test file.
+description: Scaffold a new Python 3.12 Lambda function in backend/ with a handler, requirements.txt and a pytest test file.
 argument-hint: "[function_name] [HTTP_METHOD] [/path]"
 ---
 

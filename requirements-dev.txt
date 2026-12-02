@@ -5,3 +5,5 @@ pyjwt[crypto]
 pyotp
 requests
 ruff
+pycognito
+botocore[crt]

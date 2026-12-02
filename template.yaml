@@ -9,14 +9,17 @@ Globals:
       - x86_64
     Timeout: 10
     MemorySize: 256
+    Environment:
+      Variables:
+        ALLOWED_ORIGINS: !Join [",", [!Join [",", !Ref AllowedOrigins], !GetAtt FrontendBucket.WebsiteURL]]
 
 Parameters:
-  AllowedOrigin:
-    Type: String
+  AllowedOrigins:
+    Type: CommaDelimitedList
     Default: http://localhost:4200
     AllowedPattern: '^https?://[A-Za-z0-9.-]+(:[0-9]{1,5})?$'
-    ConstraintDescription: Must be a single http(s) origin (scheme, host, optional port) with no wildcard, path, quote or comma.
-    Description: Origin allowed by CORS (the SPA's origin; CloudFront later). Never *.
+    ConstraintDescription: Each item must be an exact http(s) origin (scheme, host, optional port) with no wildcard, path, quote or space.
+    Description: Extra CORS origins (exact, comma-separated). The S3 website URL is added automatically. Never *.
 
 Resources:
   UserPool:
@@ -116,13 +119,8 @@ Resources:
           HttpMethod: "*"
           ThrottlingRateLimit: 10
           ThrottlingBurstLimit: 20
-      Cors:
-        AllowOrigin: !Sub "'${AllowedOrigin}'"
-        AllowHeaders: "'Authorization,Content-Type'"
-        AllowMethods: "'GET,POST,OPTIONS'"
       Auth:
         DefaultAuthorizer: CognitoAccessTokenAuthorizer
-        AddDefaultAuthorizerToCorsPreflight: false
         Authorizers:
           CognitoAccessTokenAuthorizer:
             FunctionArn: !GetAtt AuthorizerFunction.Arn
@@ -132,14 +130,50 @@ Resources:
               ValidationExpression: '^Bearer [-0-9A-Za-z_]+\.[-0-9A-Za-z_]+\.[-0-9A-Za-z_]+$'
               ReauthorizeEvery: 300
       GatewayResponses:
+        # API Gateway cannot check the Origin against a list here, so error
+        # responses echo the request Origin (accepted limitation).
         DEFAULT_4XX:
           ResponseParameters:
             Headers:
-              Access-Control-Allow-Origin: !Sub "'${AllowedOrigin}'"
+              Access-Control-Allow-Origin: method.request.header.origin
+              Vary: "'Origin'"
         DEFAULT_5XX:
           ResponseParameters:
             Headers:
-              Access-Control-Allow-Origin: !Sub "'${AllowedOrigin}'"
+              Access-Control-Allow-Origin: method.request.header.origin
+              Vary: "'Origin'"
+
+  FrontendBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      WebsiteConfiguration:
+        IndexDocument: index.html
+        ErrorDocument: index.html
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        IgnorePublicAcls: true
+        BlockPublicPolicy: false
+        RestrictPublicBuckets: false
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+
+  FrontendBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref FrontendBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: PublicReadWebsiteObjects
+            Effect: Allow
+            Principal: "*"
+            Action: s3:GetObject
+            Resource: !Sub "${FrontendBucket.Arn}/*"
 
   AuthorizerFunction:
     Type: AWS::Serverless::Function
@@ -159,7 +193,6 @@ Resources:
       Environment:
         Variables:
           TABLE_NAME: !Ref AttendanceTable
-          ALLOWED_ORIGIN: !Ref AllowedOrigin
       Policies:
         - Statement:
             - Effect: Allow
@@ -182,7 +215,6 @@ Resources:
       Environment:
         Variables:
           TABLE_NAME: !Ref AttendanceTable
-          ALLOWED_ORIGIN: !Ref AllowedOrigin
       Policies:
         - Statement:
             - Effect: Allow
@@ -205,7 +237,6 @@ Resources:
       Environment:
         Variables:
           TABLE_NAME: !Ref AttendanceTable
-          ALLOWED_ORIGIN: !Ref AllowedOrigin
           INDEX_NAME: ByDate
       Policies:
         - Statement:
@@ -220,6 +251,29 @@ Resources:
             RestApiId: !Ref AttendanceApi
             Path: /attendance
             Method: GET
+
+  CorsPreflightFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/cors_preflight/
+      Handler: app.handler
+      Events:
+        PreflightAttendance:
+          Type: Api
+          Properties:
+            RestApiId: !Ref AttendanceApi
+            Path: /attendance
+            Method: OPTIONS
+            Auth:
+              Authorizer: NONE
+        PreflightMyAttendance:
+          Type: Api
+          Properties:
+            RestApiId: !Ref AttendanceApi
+            Path: /attendance/me
+            Method: OPTIONS
+            Auth:
+              Authorizer: NONE
 
   AuthorizerFunctionLogGroup:
     Type: AWS::Logs::LogGroup
@@ -245,6 +299,12 @@ Resources:
       LogGroupName: !Sub /aws/lambda/${AdminReportFunction}
       RetentionInDays: 90
 
+  CorsPreflightFunctionLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${CorsPreflightFunction}
+      RetentionInDays: 90
+
 Outputs:
   UserPoolId:
     Description: Cognito user pool ID
@@ -258,3 +318,9 @@ Outputs:
   AttendanceTableName:
     Description: DynamoDB attendance table name
     Value: !Ref AttendanceTable
+  FrontendUrl:
+    Description: S3 static website URL of the frontend (HTTP only)
+    Value: !GetAtt FrontendBucket.WebsiteURL
+  BucketName:
+    Description: S3 bucket that hosts the frontend build
+    Value: !Ref FrontendBucket

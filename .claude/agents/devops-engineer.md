@@ -13,7 +13,7 @@ Design:
 - pipeline.yaml (stack attendance-pipeline): artifact bucket, least-privilege roles, CodePipeline with
   GitHub source via the CodeConnections ARN parameter (branch main), then:
   - BackendDeploy (buildspec-backend.yml): Python 3.12, pytest, `sam build`, `sam deploy`.
-  - FrontendDeploy (buildspec-frontend.yml): Node 20, read stack outputs, write config.json, `ng build`, `aws s3 sync`, CloudFront invalidation.
+  - FrontendDeploy (buildspec-frontend.yml): Node 20, read stack outputs, write config.json, `ng build`, `aws s3 sync` to the `BucketName` output (S3 static website hosting; no CloudFront on this account).
 - Never use `sam pipeline init` (interactive).
 
 Commit on your worktree branch. Final report: files created, the one-time deploy command for pipeline.yaml, branch name.

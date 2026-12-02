@@ -1,0 +1,97 @@
+<section class="card">
+  @if (info(); as message) {
+    <div class="alert info" role="status">{{ message }}</div>
+  }
+  @if (error(); as message) {
+    <div class="alert error" role="alert">{{ message }}</div>
+  }
+
+  @switch (stage()) {
+    @case ('credentials') {
+      <h1>Sign in</h1>
+      <form [formGroup]="credentials" (ngSubmit)="submitCredentials()" novalidate>
+        <div class="field">
+          <label for="email">Email</label>
+          <input id="email" type="email" formControlName="email" autocomplete="username" />
+          @if (credentials.controls.email.touched && credentials.controls.email.invalid) {
+            <span class="field-error">Enter a valid email address.</span>
+          }
+        </div>
+
+        <div class="field">
+          <label for="password">Password</label>
+          <input
+            id="password"
+            type="password"
+            formControlName="password"
+            autocomplete="current-password"
+          />
+          @if (credentials.controls.password.touched && credentials.controls.password.invalid) {
+            <span class="field-error">Enter your password.</span>
+          }
+        </div>
+
+        <button type="submit" class="full" [disabled]="busy()">
+          {{ busy() ? 'Signing in...' : 'Sign in' }}
+        </button>
+      </form>
+
+      <p class="links">New here? <a routerLink="/signup">Create an account</a></p>
+    }
+
+    @case ('totpSetup') {
+      <h1>Set up two-factor authentication</h1>
+      <p>
+        Scan this QR code with an authenticator app (Google Authenticator, Microsoft Authenticator,
+        Authy, 1Password, ...), then enter the 6-digit code it shows.
+      </p>
+      @if (qrDataUrl(); as qr) {
+        <img
+          class="qr"
+          [src]="qr"
+          alt="QR code for your authenticator app"
+          width="220"
+          height="220"
+        />
+      }
+      @if (secretKey(); as secret) {
+        <p class="secret-label">Can't scan it? Enter this key manually:</p>
+        <code class="secret">{{ secret }}</code>
+      }
+      <ng-container *ngTemplateOutlet="codeForm" />
+    }
+
+    @case ('totpCode') {
+      <h1>Two-factor authentication</h1>
+      <p>Enter the 6-digit code from your authenticator app.</p>
+      <ng-container *ngTemplateOutlet="codeForm" />
+    }
+  }
+</section>
+
+<ng-template #codeForm>
+  <form [formGroup]="totp" (ngSubmit)="submitTotp()" novalidate>
+    <div class="field">
+      <label for="code">Authentication code</label>
+      <input
+        id="code"
+        type="text"
+        inputmode="numeric"
+        maxlength="6"
+        formControlName="code"
+        autocomplete="one-time-code"
+      />
+      @if (totp.controls.code.touched && totp.controls.code.invalid) {
+        <span class="field-error">Enter the 6-digit code.</span>
+      }
+    </div>
+    <button type="submit" class="full" [disabled]="busy()">
+      {{ busy() ? 'Verifying...' : 'Verify' }}
+    </button>
+  </form>
+  <p class="links">
+    <button type="button" class="secondary" (click)="startOver()" [disabled]="busy()">
+      Start over
+    </button>
+  </p>
+</ng-template>

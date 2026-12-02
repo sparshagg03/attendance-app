@@ -1,0 +1,61 @@
+<section class="card wide">
+  <div class="header">
+    <div>
+      <h1>Dashboard</h1>
+      @if (email()) {
+        <p class="signed-in">
+          Signed in as <strong>{{ email() }}</strong>
+        </p>
+      }
+    </div>
+    <button type="button" class="secondary" (click)="logout()">Sign out</button>
+  </div>
+
+  @if (notice(); as n) {
+    <div class="alert" [class]="n.kind" role="status">{{ n.text }}</div>
+  }
+
+  <button
+    type="button"
+    class="mark"
+    (click)="markAttendance()"
+    [disabled]="marking() || markedToday() || loadingHistory()"
+  >
+    @if (markedToday()) {
+      Marked today
+    } @else if (marking()) {
+      Marking...
+    } @else {
+      Mark Attendance
+    }
+  </button>
+
+  <h2>My history</h2>
+
+  @if (historyError(); as message) {
+    <div class="alert error" role="alert">{{ message }}</div>
+  }
+
+  @if (loadingHistory() && history().length === 0) {
+    <p class="muted">Loading...</p>
+  } @else if (history().length === 0 && !historyError()) {
+    <p class="muted">No attendance recorded yet.</p>
+  } @else if (history().length > 0) {
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Date</th>
+          <th scope="col">Time marked (IST)</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (record of history(); track record.date) {
+          <tr>
+            <td>{{ record.date }}</td>
+            <td>{{ timeOf(record.markedAt) }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+</section>

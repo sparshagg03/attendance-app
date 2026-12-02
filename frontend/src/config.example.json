@@ -1,0 +1,5 @@
+{
+  "userPoolId": "ap-south-1_XXXXXXXXX",
+  "userPoolClientId": "xxxxxxxxxxxxxxxxxxxxxxxxxx",
+  "apiUrl": "https://xxxxxxxxxx.execute-api.ap-south-1.amazonaws.com/prod"
+}

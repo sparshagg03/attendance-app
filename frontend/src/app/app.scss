@@ -1,0 +1,39 @@
+:host {
+  display: block;
+  min-height: 100vh;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  height: 56px;
+  padding: 0 24px;
+  background: var(--primary);
+  color: #fff;
+}
+
+.brand {
+  font-weight: 600;
+  font-size: 1.1rem;
+  letter-spacing: 0.02em;
+}
+
+.content {
+  padding: 32px 16px;
+}
+
+.config-error {
+  max-width: 560px;
+
+  h1 {
+    color: var(--danger);
+  }
+
+  .detail {
+    font-family: monospace;
+    background: var(--muted-bg);
+    padding: 8px 12px;
+    border-radius: 6px;
+    word-break: break-word;
+  }
+}

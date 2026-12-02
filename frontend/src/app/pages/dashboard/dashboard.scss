@@ -1,0 +1,46 @@
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 20px;
+
+  h1 {
+    margin-bottom: 4px;
+  }
+}
+
+.signed-in {
+  margin: 0;
+  color: var(--muted);
+  word-break: break-all;
+}
+
+.mark {
+  width: 100%;
+  padding: 14px;
+  font-size: 1.1rem;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+
+  th,
+  td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  th {
+    background: var(--muted-bg);
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--muted);
+  }
+}
